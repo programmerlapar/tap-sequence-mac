@@ -7,12 +7,12 @@ struct MainView: View {
   var body: some View {
     VStack(spacing: 0) {
       ScrollView {
-        VStack(alignment: .leading, spacing: 22) {
+        VStack(alignment: .leading, spacing: TapMetrics.sectionSpacing) {
           header
           setupStatus
           targetSection
         }
-        .padding(28)
+        .padding(TapMetrics.largeSpacing + TapMetrics.mediumSpacing)
         .frame(maxWidth: 720, alignment: .leading)
         .frame(maxWidth: .infinity, alignment: .center)
       }
@@ -29,10 +29,10 @@ struct MainView: View {
   private var header: some View {
     VStack(alignment: .leading, spacing: 6) {
       Text("Tap Sequence")
-        .font(.system(size: 30, weight: .bold, design: .rounded))
+        .font(TapTypography.display)
         .tracking(-0.5)
       Text("A floating Mac controller for iPhone Mirroring")
-        .font(.system(size: 14))
+        .font(TapTypography.body)
         .foregroundStyle(.secondary)
     }
   }
@@ -93,9 +93,8 @@ struct MainView: View {
         .frame(width: 190)
         .disabled(model.isPlaying)
       }
-      .padding(14)
-      .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-      .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color(nsColor: .separatorColor).opacity(Double(0.35)), lineWidth: 1))
+      .padding(TapMetrics.cardPadding)
+      .tapSurface(cornerRadius: TapMetrics.compactCardCornerRadius)
     }
   }
 
@@ -113,27 +112,26 @@ struct MainView: View {
       HStack(spacing: 8) {
         Image(systemName: symbol)
           .font(.system(size: 15, weight: .semibold))
-          .foregroundStyle(ready ? Color.green : TapPalette.accent)
+          .foregroundStyle(ready ? TapPalette.success : TapPalette.accent)
         Text("STEP \(number)")
           .font(.system(size: 10, weight: .bold, design: .rounded))
           .tracking(0.7)
           .foregroundStyle(.secondary)
       }
       Text(title)
-        .font(.system(size: 16, weight: .semibold))
+        .font(TapTypography.cardTitle)
       Text(detail)
-        .font(.system(size: 12))
+        .font(TapTypography.detail)
         .foregroundStyle(.secondary)
         .fixedSize(horizontal: false, vertical: true)
       Button(buttonTitle, action: buttonAction)
         .buttonStyle(.bordered)
-        .tint(ready ? .green : TapPalette.accent)
+        .tint(ready ? TapPalette.success : TapPalette.accent)
         .disabled(buttonDisabled ?? ready)
     }
-    .padding(16)
+    .padding(TapMetrics.cardPadding)
     .frame(maxWidth: .infinity, alignment: .leading)
-    .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-    .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color(nsColor: .separatorColor).opacity(Double(0.35)), lineWidth: 1))
+    .tapSurface()
   }
 
   private var targetSection: some View {
@@ -141,9 +139,9 @@ struct MainView: View {
       HStack(alignment: .firstTextBaseline) {
         VStack(alignment: .leading, spacing: 3) {
           Text("Action sequence")
-            .font(.system(size: 18, weight: .semibold))
+            .font(TapTypography.sectionTitle)
           Text("Add taps or swipes. Drag each start point, plus swipe destinations, over the mirrored screen.")
-            .font(.system(size: 12))
+            .font(TapTypography.detail)
             .foregroundStyle(.secondary)
         }
         Spacer()
@@ -171,12 +169,13 @@ struct MainView: View {
           Text("No targets yet")
             .font(.system(size: 14, weight: .semibold))
           Text("Add a tap or swipe, then drag its markers to the points you want.")
-            .font(.system(size: 12))
+            .font(TapTypography.detail)
             .foregroundStyle(.secondary)
         }
+        .padding(TapMetrics.cardPadding)
         .frame(height: 170)
         .frame(maxWidth: .infinity)
-        .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .tapSurface()
       } else {
         VStack(spacing: 10) {
           ForEach(Array(actionGroups.enumerated()), id: \.element.groupNumber) { groupIndex, group in
@@ -187,7 +186,7 @@ struct MainView: View {
                   .font(.system(size: 12, weight: .semibold))
                 Text(group.isEnabled ? "Enabled" : "Disabled")
                   .font(.system(size: 10, weight: .medium))
-                  .foregroundStyle(group.isEnabled ? Color.green : Color.secondary)
+                  .foregroundStyle(group.isEnabled ? TapPalette.success : Color.secondary)
                 Spacer()
                 Button("Select Group") {
                   model.selectAllActions(inGroup: group.groupNumber)
@@ -210,7 +209,7 @@ struct MainView: View {
               }
               .padding(.horizontal, 12)
               .padding(.vertical, 9)
-              .background(TapPalette.accent.opacity(0.06))
+              .background(TapPalette.selectedSurface)
 
               ForEach(Array(group.targets.enumerated()), id: \.element.id) { index, target in
                 ActionSequenceRow(
@@ -238,8 +237,7 @@ struct MainView: View {
                 }
               }
             }
-            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color(nsColor: .separatorColor).opacity(Double(0.35)), lineWidth: 1))
+            .tapSurface(cornerRadius: TapMetrics.compactCardCornerRadius)
           }
         }
       }
@@ -251,7 +249,7 @@ struct MainView: View {
       HStack {
         Label(model.isReadyToControl ? "Frame aligned · iPhone Mirroring open" : "Waiting for the mirrored iPhone", systemImage: model.isReadyToControl ? "checkmark.circle.fill" : "iphone.gen3")
           .font(.system(size: 12, weight: .medium))
-          .foregroundStyle(model.isReadyToControl ? Color.green : Color.secondary)
+          .foregroundStyle(model.isReadyToControl ? TapPalette.success : Color.secondary)
         Spacer()
         Text(!model.hasClickPermission
           ? "Arrange targets now; click access is needed to test or play"
@@ -274,7 +272,7 @@ struct MainView: View {
       } label: {
         Label(startTitle, systemImage: startSymbol)
           .frame(maxWidth: .infinity)
-          .frame(height: 42)
+          .frame(height: TapMetrics.primaryButtonHeight)
       }
       .buttonStyle(.borderedProminent)
       .tint(TapPalette.accent)
@@ -290,7 +288,7 @@ struct MainView: View {
     .frame(maxWidth: .infinity, alignment: .leading)
     .background(.regularMaterial)
     .overlay(alignment: .top) {
-      Rectangle().fill(Color(nsColor: .separatorColor).opacity(Double(0.35))).frame(height: 1)
+      Rectangle().fill(TapPalette.border).frame(height: 1)
     }
   }
 
@@ -336,7 +334,7 @@ struct MainView: View {
     .padding(.vertical, 9)
     .background(.regularMaterial)
     .overlay(alignment: .top) {
-      Rectangle().fill(Color(nsColor: .separatorColor).opacity(Double(0.35))).frame(height: 1)
+      Rectangle().fill(TapPalette.border).frame(height: 1)
     }
   }
 

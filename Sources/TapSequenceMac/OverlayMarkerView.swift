@@ -48,13 +48,13 @@ private struct OverlayTargetMarker: View {
     ZStack {
       Text("\(ordinal)")
         .font(.system(size: 15, weight: .bold, design: .rounded).monospacedDigit())
-        .foregroundStyle(Color(red: 0.16, green: 0.15, blue: 0.31))
+        .foregroundStyle(TapPalette.markerInk)
         .frame(width: buttonSize, height: buttonSize)
         .background(.white.opacity(0.96), in: Circle())
         .overlay(Circle().strokeBorder(active || model.selectedTargetID == target.id ? TapPalette.accent : Color.white, lineWidth: 2))
         .overlay(alignment: .topTrailing) {
           if active {
-            Circle().fill(Color.green).frame(width: 9, height: 9).offset(x: -2, y: 2)
+            Circle().fill(TapPalette.success).frame(width: 9, height: 9).offset(x: -2, y: 2)
           }
         }
         .shadow(color: .black.opacity(0.22), radius: 7, x: 0, y: 3)
@@ -103,7 +103,7 @@ private struct OverlaySwipeDestinationMarker: View {
       Circle().fill(TapPalette.accent)
       Text("B")
         .font(.system(size: 11, weight: .bold, design: .rounded))
-        .foregroundStyle(.white)
+        .foregroundStyle(TapPalette.onAccent)
       PointerDragHandle(
         onBegin: {
           dragOrigin = CGPoint(x: target.endX, y: target.endY)

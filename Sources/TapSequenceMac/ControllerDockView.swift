@@ -8,7 +8,7 @@ struct ControllerDockView: View {
     VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: 8) {
         Circle()
-          .fill(model.isPlaying ? Color.green : (!model.isReadyToControl || !model.hasEnabledActions ? Color.orange : Color(red: 0.39, green: 0.36, blue: 0.93)))
+          .fill(model.isPlaying ? TapPalette.success : (!model.isReadyToControl || !model.hasEnabledActions ? TapPalette.warning : TapPalette.accent))
           .frame(width: 8, height: 8)
         Text(headerStatus)
           .font(.system(size: 10, weight: .semibold, design: .rounded))
@@ -30,8 +30,8 @@ struct ControllerDockView: View {
           VStack(spacing: 5) {
             Image(systemName: "plus")
               .font(.system(size: 15, weight: .semibold))
-              .foregroundStyle(.white)
-              .frame(width: 42, height: 42)
+              .foregroundStyle(TapPalette.onAccent)
+              .frame(width: TapMetrics.floatingControlSize, height: TapMetrics.floatingControlSize)
               .background(TapPalette.accent, in: Circle())
             Text("Add")
               .font(.system(size: 10, weight: .medium))
@@ -102,7 +102,7 @@ struct ControllerDockView: View {
             model.adjustSelectedInterval(by: -50)
           }
           Text("\(target.intervalMs) ms")
-            .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+            .font(TapTypography.measurement)
             .frame(minWidth: 63)
           stepperButton("plus", disabled: target.intervalMs >= TapSequenceRules.maximumIntervalMs) {
             model.adjustSelectedInterval(by: 50)
@@ -129,7 +129,7 @@ struct ControllerDockView: View {
               model.adjustSelectedSwipeDuration(by: -100)
             }
             Text("\(target.swipeDurationMs) ms")
-              .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+              .font(TapTypography.measurement)
               .frame(minWidth: 63)
             stepperButton("plus", disabled: target.swipeDurationMs >= TapSequenceRules.maximumSwipeDurationMs) {
               model.adjustSelectedSwipeDuration(by: 100)
@@ -146,7 +146,7 @@ struct ControllerDockView: View {
             model.adjustSelectedButtonSize(by: -8)
           }
           Text("\(Int(target.buttonSize)) pt")
-            .font(.system(size: 12, weight: .semibold, design: .rounded).monospacedDigit())
+            .font(TapTypography.measurement)
             .frame(minWidth: 52)
           stepperButton("plus", disabled: target.buttonSize >= TapSequenceRules.maximumButtonSize) {
             model.adjustSelectedButtonSize(by: 8)
@@ -178,10 +178,10 @@ struct ControllerDockView: View {
         .lineLimit(2)
         .fixedSize(horizontal: false, vertical: true)
     }
-    .padding(13)
-    .frame(width: 286)
-    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 20, style: .continuous))
-    .overlay(RoundedRectangle(cornerRadius: 20, style: .continuous).strokeBorder(Color.white.opacity(Double(0.82)), lineWidth: 1))
+    .padding(TapMetrics.dockPadding)
+    .frame(width: TapMetrics.dockWidth)
+    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: TapMetrics.dockCornerRadius, style: .continuous))
+    .overlay(RoundedRectangle(cornerRadius: TapMetrics.dockCornerRadius, style: .continuous).strokeBorder(Color.white.opacity(Double(0.82)), lineWidth: 1))
     .shadow(color: .black.opacity(0.12), radius: 18, x: 0, y: 7)
     .environment(\.colorScheme, .light)
     .accessibilityElement(children: .contain)
@@ -192,9 +192,9 @@ struct ControllerDockView: View {
       VStack(spacing: 5) {
         Image(systemName: symbol)
           .font(.system(size: 15, weight: .semibold))
-          .foregroundStyle(tint == TapPalette.accent ? .white : tint)
-          .frame(width: 42, height: 42)
-          .background(tint == TapPalette.accent ? TapPalette.accent : Color.primary.opacity(0.07), in: Circle())
+          .foregroundStyle(tint == TapPalette.accent ? TapPalette.onAccent : tint)
+          .frame(width: TapMetrics.floatingControlSize, height: TapMetrics.floatingControlSize)
+          .background(tint == TapPalette.accent ? TapPalette.accent : TapPalette.subtleControl, in: Circle())
         Text(title)
           .font(.system(size: 10, weight: .medium))
           .foregroundStyle(Color.primary)
@@ -220,10 +220,9 @@ struct ControllerDockView: View {
       }
       .font(.system(size: 10, weight: .medium))
       .frame(maxWidth: .infinity, minHeight: 30)
-      .background(Color.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TapDockControlButtonStyle())
     .disabled(disabled)
   }
 
@@ -242,9 +241,8 @@ struct ControllerDockView: View {
       Image(systemName: symbol)
         .font(.system(size: 10, weight: .bold))
         .frame(width: 26, height: 26)
-        .background(Color.primary.opacity(0.07), in: Circle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(TapDockControlButtonStyle(isCircular: true))
     .disabled(disabled || model.isPlaying)
   }
 }

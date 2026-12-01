@@ -207,7 +207,7 @@ private struct CalibrationFrameView: View {
             Spacer()
             Image(systemName: "arrow.down.right.and.arrow.up.left")
               .font(.system(size: 10, weight: .bold))
-              .foregroundStyle(.white)
+              .foregroundStyle(TapPalette.onAccent)
               .frame(width: 25, height: 25)
               .background(TapPalette.accent, in: Circle())
               .overlay {

@@ -51,6 +51,22 @@ struct ControllerDockView: View {
         action(title: "Exit", symbol: "xmark", tint: .secondary) { model.exitOverlay() }
       }
 
+      HStack(spacing: 8) {
+        Text("Button transparency")
+          .font(.system(size: 11))
+          .foregroundStyle(Color.secondary)
+        Slider(value: Binding(
+          get: { model.markerTransparency },
+          set: { model.setMarkerTransparency($0) }
+        ), in: 0...0.9)
+        .accessibilityLabel("Button transparency")
+        .help("Make the numbered frame markers more see-through")
+        Text("\(Int(model.markerTransparency * 100))%")
+          .font(TapTypography.measurement)
+          .frame(width: 34, alignment: .trailing)
+          .accessibilityLabel("\(Int(model.markerTransparency * 100)) percent transparent")
+      }
+
       if model.isSelectingActions {
         VStack(spacing: 5) {
           HStack(spacing: 5) {

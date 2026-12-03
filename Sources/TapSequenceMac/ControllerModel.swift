@@ -26,6 +26,7 @@ final class ControllerModel: ObservableObject {
   static let targetListKey = "tapSequence.targets.v1"
   static let manualFrameKey = "tapSequence.manualMirrorFrame.v1"
   static let eventDeliveryModeKey = "tapSequence.eventDeliveryMode.v1"
+  static let markerTransparencyKey = "tapSequence.markerTransparency.v1"
 
   @Published private(set) var targets: [TapTarget]
   @Published private(set) var selectedTargetID: UUID?
@@ -40,6 +41,7 @@ final class ControllerModel: ObservableObject {
   @Published private(set) var isPlaying = false
   @Published private(set) var isTestingAction = false
   @Published private(set) var eventDeliveryMode: TapEventDeliveryMode = .foreground
+  @Published private(set) var markerTransparency = 0.0
   @Published private(set) var activeTargetID: UUID?
   @Published private(set) var tapCount = 0
   @Published private(set) var statusMessage = "Open iPhone Mirroring to connect your iPhone."
@@ -126,6 +128,7 @@ final class ControllerModel: ObservableObject {
        let decodedMode = TapEventDeliveryMode(rawValue: savedMode) {
       eventDeliveryMode = decodedMode
     }
+    markerTransparency = min(0.9, max(0, UserDefaults.standard.double(forKey: Self.markerTransparencyKey)))
 
     refreshConnectionState()
     refreshTimer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: true) { [weak self] _ in
@@ -181,6 +184,12 @@ final class ControllerModel: ObservableObject {
     statusMessage = mode == .foreground
       ? "Foreground mode activates iPhone Mirroring and uses the visible cursor."
       : "Background mode is experimental. Mirroring may ignore events when it is not frontmost."
+  }
+
+  func setMarkerTransparency(_ transparency: Double) {
+    markerTransparency = min(0.9, max(0, transparency))
+    UserDefaults.standard.set(markerTransparency, forKey: Self.markerTransparencyKey)
+    refreshOverlay()
   }
 
   func openMirroring() {

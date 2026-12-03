@@ -22,7 +22,7 @@ final class FloatingOverlayController {
     self.model = model
 
     if dockPanel == nil {
-      let panel = makePanel(size: NSSize(width: 286, height: 256))
+      let panel = makePanel(size: NSSize(width: 286, height: 280))
       let hostingView = NSHostingView(rootView: ControllerDockView(model: model))
       hostingView.sizingOptions = []
       panel.contentView = hostingView
@@ -66,7 +66,7 @@ final class FloatingOverlayController {
     let visibleFrame = NSScreen.screens.first(where: { $0.frame.intersects(panel.frame) })?.visibleFrame ?? NSScreen.main?.visibleFrame
     let height = isSelectingActions
       ? min(410, max(256, (visibleFrame?.height ?? 426) - 16))
-      : 256
+      : 280
     guard panel.frame.height != height else { return }
     let frame = panel.frame
     var resizedFrame = DockFrameRules.resizedFrame(frame, toHeight: height)

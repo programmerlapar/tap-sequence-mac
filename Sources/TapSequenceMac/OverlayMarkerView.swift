@@ -57,8 +57,8 @@ private struct OverlayTargetMarker: View {
             Circle().fill(TapPalette.success).frame(width: 9, height: 9).offset(x: -2, y: 2)
           }
         }
-        .shadow(color: .black.opacity(0.22), radius: 7, x: 0, y: 3)
         .scaleEffect(active ? 1.12 : 1)
+        .opacity(1 - model.markerTransparency)
 
       PointerDragHandle(
         onBegin: {
@@ -100,10 +100,11 @@ private struct OverlaySwipeDestinationMarker: View {
 
   var body: some View {
     ZStack {
-      Circle().fill(TapPalette.accent)
+      Circle().fill(TapPalette.accent).opacity(1 - model.markerTransparency)
       Text("B")
         .font(.system(size: 11, weight: .bold, design: .rounded))
         .foregroundStyle(TapPalette.onAccent)
+        .opacity(1 - model.markerTransparency)
       PointerDragHandle(
         onBegin: {
           dragOrigin = CGPoint(x: target.endX, y: target.endY)

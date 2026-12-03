@@ -23,7 +23,9 @@ final class FloatingOverlayController {
 
     if dockPanel == nil {
       let panel = makePanel(size: NSSize(width: 286, height: 256))
-      panel.contentView = NSHostingView(rootView: ControllerDockView(model: model))
+      let hostingView = NSHostingView(rootView: ControllerDockView(model: model))
+      hostingView.sizingOptions = []
+      panel.contentView = hostingView
       panel.isMovableByWindowBackground = true
       panel.becomesKeyOnlyIfNeeded = true
       panel.setFrame(dockFrame(near: frame, size: panel.frame.size), display: false)
@@ -67,14 +69,14 @@ final class FloatingOverlayController {
       : 256
     guard panel.frame.height != height else { return }
     let frame = panel.frame
-    let y = visibleFrame.map {
-      min(max($0.minY + 8, frame.midY - height / 2), $0.maxY - height - 8)
-    } ?? (frame.maxY - height)
-    panel.setFrame(
-      NSRect(x: frame.minX, y: y, width: frame.width, height: height),
-      display: true,
-      animate: true
-    )
+    var resizedFrame = DockFrameRules.resizedFrame(frame, toHeight: height)
+    if let visibleFrame {
+      resizedFrame.origin.y = min(
+        max(visibleFrame.minY + 8, resizedFrame.minY),
+        visibleFrame.maxY - height - 8
+      )
+    }
+    panel.setFrame(resizedFrame, display: true, animate: true)
   }
 
   func showCalibration(model: ControllerModel, initialFrame: NSRect) {

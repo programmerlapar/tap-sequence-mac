@@ -83,6 +83,15 @@ final class SequenceTests: XCTestCase {
     )
   }
 
+  func testDockResizeKeepsItsTopEdgeInPlace() {
+    let initial = CGRect(x: 40, y: 200, width: 286, height: 256)
+
+    XCTAssertEqual(
+      DockFrameRules.resizedFrame(initial, toHeight: 410),
+      CGRect(x: 40, y: 46, width: 286, height: 410)
+    )
+  }
+
   func testTargetButtonSizeClampsAndLegacyTargetsUseTheDefaultSize() throws {
     XCTAssertEqual(TapSequenceRules.clampButtonSize(12), TapSequenceRules.minimumButtonSize)
     XCTAssertEqual(TapSequenceRules.clampButtonSize(120), TapSequenceRules.maximumButtonSize)

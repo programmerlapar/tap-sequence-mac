@@ -110,6 +110,12 @@ public enum CalibrationFrameRules {
   }
 }
 
+public enum DockFrameRules {
+  public static func resizedFrame(_ frame: CGRect, toHeight height: CGFloat) -> CGRect {
+    CGRect(x: frame.minX, y: frame.maxY - height, width: frame.width, height: height)
+  }
+}
+
 public struct TapTarget: Codable, Identifiable, Equatable, Sendable {
   public let id: UUID
   public var x: Double

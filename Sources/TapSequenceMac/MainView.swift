@@ -3,6 +3,7 @@ import TapSequenceCore
 
 struct MainView: View {
   @ObservedObject var model: ControllerModel
+  @State private var isAdvancedPlaybackExpanded = false
 
   var body: some View {
     VStack(spacing: 0) {
@@ -41,57 +42,66 @@ struct MainView: View {
     VStack(spacing: 12) {
       HStack(alignment: .top, spacing: 14) {
         setupCard(
-          number: "1",
-          title: "Allow click control",
+          title: "Connect and align iPhone",
+          detail: model.isReadyToControl
+            ? "The mirrored iPhone is aligned and ready. Recalibrate if its window moves or resizes."
+            : model.isMirroringApplicationRunning
+              ? "Align the frame to the mirrored phone. This app does not read or record screen pixels."
+              : "Open iPhone Mirroring, connect your iPhone, then align the frame to its screen.",
+          symbol: model.isReadyToControl ? "checkmark.circle.fill" : "iphone.gen3",
+          ready: model.isReadyToControl,
+          buttonTitle: model.isReadyToControl ? "Recalibrate" : model.isMirroringApplicationRunning ? "Align Screen" : "Open iPhone Mirroring",
+          buttonAction: model.isMirroringApplicationRunning ? model.startManualCalibration : model.openMirroring,
+          buttonDisabled: false
+        )
+        setupCard(
+          title: "Click access",
           detail: model.hasClickPermission
-            ? "macOS is allowing this app to send clicks."
-            : "Enable this signed app in Accessibility. If an older Tap Sequence entry is listed, replace it with this current build.",
+            ? "Enabled. You can test targets and play your sequence."
+            : model.permissionRequestMade
+              ? "Needed to test or play. Enable this app in System Settings → Privacy & Security → Accessibility; you can build your sequence first."
+              : "Needed only to test targets or play. Add and position your actions first if you prefer.",
           symbol: model.hasClickPermission ? "checkmark.circle.fill" : "hand.point.up.left.fill",
           ready: model.hasClickPermission,
           buttonTitle: model.hasClickPermission ? "Allowed" : model.permissionRequestMade ? "Open System Settings" : "Allow Access",
           buttonAction: model.hasClickPermission ? {} : model.permissionRequestMade ? model.openAccessibilitySettings : model.requestClickPermission,
           buttonDisabled: model.hasClickPermission
         )
-        setupCard(
-          number: "2",
-          title: "Connect iPhone Mirroring",
-          detail: model.isReadyToControl
-            ? "Manual alignment is saved. Recalibrate if the Mirroring window moves or resizes."
-            : (model.isMirroringApplicationRunning
-              ? "Align a frame over the mirrored phone. This app does not read or record screen pixels."
-              : "Open iPhone Mirroring, connect your iPhone, and keep that window on screen."),
-          symbol: model.isReadyToControl ? "checkmark.circle.fill" : "iphone.gen3",
-          ready: model.isReadyToControl,
-          buttonTitle: model.isReadyToControl
-            ? "Recalibrate"
-            : model.isMirroringApplicationRunning ? "Align Screen" : "Open iPhone Mirroring",
-          buttonAction: model.isMirroringApplicationRunning ? model.startManualCalibration : model.openMirroring,
-          buttonDisabled: false
-        )
       }
 
-      HStack(spacing: 14) {
-        VStack(alignment: .leading, spacing: 4) {
-          Text("Playback delivery")
-            .font(.system(size: 13, weight: .semibold))
-          Text(model.eventDeliveryMode == .foreground
-            ? "Foreground uses the visible cursor and requires Mirroring to stay in front."
-            : "Background routes events to Mirroring's process. Experimental; Mirroring may ignore them, and cursor behavior is unverified.")
-            .font(.system(size: 11))
+      DisclosureGroup(isExpanded: $isAdvancedPlaybackExpanded) {
+        HStack(spacing: 14) {
+          VStack(alignment: .leading, spacing: 4) {
+            Text("Playback delivery")
+              .font(.system(size: 13, weight: .semibold))
+            Text(model.eventDeliveryMode == .foreground
+              ? "Foreground uses the visible cursor and requires Mirroring to stay in front."
+              : "Background routes events to Mirroring's process. Experimental; Mirroring may ignore them, and cursor behavior is unverified.")
+              .font(.system(size: 11))
+              .foregroundStyle(.secondary)
+              .fixedSize(horizontal: false, vertical: true)
+          }
+          Spacer(minLength: 8)
+          Picker("Playback delivery", selection: Binding(
+            get: { model.eventDeliveryMode },
+            set: { model.setEventDeliveryMode($0) }
+          )) {
+            Text("Foreground").tag(TapEventDeliveryMode.foreground)
+            Text("Background · Experimental").tag(TapEventDeliveryMode.processTargeted)
+          }
+          .pickerStyle(.menu)
+          .frame(width: 190)
+          .disabled(model.isPlaying)
+        }
+        .padding(.top, 10)
+      } label: {
+        HStack {
+          Text("Advanced playback")
+          Spacer()
+          Text(model.eventDeliveryMode == .foreground ? "Foreground · Recommended" : "Background · Experimental")
+            .font(TapTypography.compact)
             .foregroundStyle(.secondary)
-            .fixedSize(horizontal: false, vertical: true)
         }
-        Spacer(minLength: 8)
-        Picker("Playback delivery", selection: Binding(
-          get: { model.eventDeliveryMode },
-          set: { model.setEventDeliveryMode($0) }
-        )) {
-          Text("Foreground").tag(TapEventDeliveryMode.foreground)
-          Text("Background · Experimental").tag(TapEventDeliveryMode.processTargeted)
-        }
-        .pickerStyle(.menu)
-        .frame(width: 190)
-        .disabled(model.isPlaying)
       }
       .padding(TapMetrics.cardPadding)
       .tapSurface(cornerRadius: TapMetrics.compactCardCornerRadius)
@@ -99,7 +109,6 @@ struct MainView: View {
   }
 
   private func setupCard(
-    number: String,
     title: String,
     detail: String,
     symbol: String,
@@ -113,13 +122,9 @@ struct MainView: View {
         Image(systemName: symbol)
           .font(.system(size: 15, weight: .semibold))
           .foregroundStyle(ready ? TapPalette.success : TapPalette.accent)
-        Text("STEP \(number)")
-          .font(.system(size: 10, weight: .bold, design: .rounded))
-          .tracking(0.7)
-          .foregroundStyle(.secondary)
+        Text(title)
+          .font(TapTypography.cardTitle)
       }
-      Text(title)
-        .font(TapTypography.cardTitle)
       Text(detail)
         .font(TapTypography.detail)
         .foregroundStyle(.secondary)

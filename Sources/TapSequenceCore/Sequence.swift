@@ -309,6 +309,37 @@ public enum SequenceGroupRules {
   }
 }
 
+public enum SequenceActionOrdering {
+  public static func moving(_ id: UUID, by offset: Int, in targets: [TapTarget]) -> [TapTarget] {
+    guard offset == -1 || offset == 1,
+          let sourceIndex = targets.firstIndex(where: { $0.id == id }) else { return targets }
+
+    let groupIndexes = targets.indices.filter { targets[$0].groupNumber == targets[sourceIndex].groupNumber }
+    guard let groupPosition = groupIndexes.firstIndex(of: sourceIndex) else { return targets }
+    let destinationPosition = groupPosition + offset
+    guard groupIndexes.indices.contains(destinationPosition) else { return targets }
+
+    var reordered = targets
+    reordered.swapAt(sourceIndex, groupIndexes[destinationPosition])
+    return reordered
+  }
+}
+
+public enum TargetPositionRules {
+  public static let nudgeStep = 0.01
+
+  public static func nudged(
+    _ point: CGPoint,
+    horizontalSteps: Int,
+    verticalSteps: Int
+  ) -> CGPoint {
+    CGPoint(
+      x: TapSequenceRules.clampNormalized(Double(point.x) + Double(horizontalSteps) * nudgeStep),
+      y: TapSequenceRules.clampNormalized(Double(point.y) + Double(verticalSteps) * nudgeStep)
+    )
+  }
+}
+
 public struct SequenceStep: Equatable, Sendable {
   public let targetID: UUID
   public let ordinal: Int

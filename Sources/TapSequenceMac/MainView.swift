@@ -42,15 +42,15 @@ struct MainView: View {
     VStack(spacing: 12) {
       HStack(alignment: .top, spacing: 14) {
         setupCard(
-          title: "Connect and align iPhone",
-          detail: model.isReadyToControl
-            ? "The mirrored iPhone is aligned and ready. Recalibrate if its window moves or resizes."
+          title: "iPhone Mirroring & alignment",
+          detail: model.hasMirroringAndSavedAlignment
+            ? "iPhone Mirroring is open and the frame is saved. Confirm your iPhone is connected in Mirroring before testing or playback; Tap Sequence cannot verify that connection. Recalibrate if the window moves or resizes."
             : model.isMirroringApplicationRunning
-              ? "Align the frame to the mirrored phone. This app does not read or record screen pixels."
-              : "Open iPhone Mirroring, connect your iPhone, then align the frame to its screen.",
-          symbol: model.isReadyToControl ? "checkmark.circle.fill" : "iphone.gen3",
-          ready: model.isReadyToControl,
-          buttonTitle: model.isReadyToControl ? "Recalibrate" : model.isMirroringApplicationRunning ? "Align Screen" : "Open iPhone Mirroring",
+              ? "Align the frame to the phone display. This app cannot confirm the phone connection or read screen pixels."
+              : "Open iPhone Mirroring, connect your iPhone, then align the frame. Tap Sequence cannot verify the phone connection.",
+          symbol: model.hasMirroringAndSavedAlignment ? "checkmark.circle.fill" : "iphone.gen3",
+          ready: model.hasMirroringAndSavedAlignment,
+          buttonTitle: model.hasMirroringAndSavedAlignment ? "Recalibrate" : model.isMirroringApplicationRunning ? "Align Screen" : "Open iPhone Mirroring",
           buttonAction: model.isMirroringApplicationRunning ? model.startManualCalibration : model.openMirroring,
           buttonDisabled: false
         )
@@ -145,7 +145,7 @@ struct MainView: View {
         VStack(alignment: .leading, spacing: 3) {
           Text("Action sequence")
             .font(TapTypography.sectionTitle)
-          Text("Add taps or swipes. Drag each start point, plus swipe destinations, over the mirrored screen.")
+          Text("Add taps or swipes and set their order. Drag points over the mirrored screen, or use each action’s menu for keyboard-accessible controls.")
             .font(TapTypography.detail)
             .foregroundStyle(.secondary)
         }
@@ -224,6 +224,8 @@ struct MainView: View {
                   isSelected: model.selectedActionIDs.contains(target.id),
                   groupEnabled: group.isEnabled,
                   interactionDisabled: model.isPlaying || model.isTestingAction,
+                  canMoveUp: index > 0,
+                  canMoveDown: index < group.targets.count - 1,
                   testDisabled: model.controlFrameInQuartz == nil || !model.hasClickPermission || model.isPlaying || model.isTestingAction,
                   onToggleSelection: { model.toggleActionSelection(target.id) },
                   onDelayChange: { model.setActionDelay($0, for: actionIDsForTimingEdit(target.id)) },
@@ -231,6 +233,14 @@ struct MainView: View {
                   onTest: {
                     model.selectTarget(target.id)
                     model.testSelectedTargetOnce()
+                  },
+                  onMoveUp: { model.moveAction(target.id, by: -1) },
+                  onMoveDown: { model.moveAction(target.id, by: 1) },
+                  onNudgeStart: { horizontal, vertical in
+                    model.nudgeTarget(target.id, horizontalSteps: horizontal, verticalSteps: vertical)
+                  },
+                  onNudgeDestination: { horizontal, vertical in
+                    model.nudgeSwipeDestination(target.id, horizontalSteps: horizontal, verticalSteps: vertical)
                   },
                   onRemove: {
                     model.selectTarget(target.id)
@@ -252,9 +262,9 @@ struct MainView: View {
   private var startSection: some View {
     VStack(alignment: .leading, spacing: 10) {
       HStack {
-        Label(model.isReadyToControl ? "Frame aligned · iPhone Mirroring open" : "Waiting for the mirrored iPhone", systemImage: model.isReadyToControl ? "checkmark.circle.fill" : "iphone.gen3")
+        Label(model.hasMirroringAndSavedAlignment ? "Frame aligned · iPhone Mirroring open" : "Waiting for iPhone Mirroring alignment", systemImage: model.hasMirroringAndSavedAlignment ? "checkmark.circle.fill" : "iphone.gen3")
           .font(.system(size: 12, weight: .medium))
-          .foregroundStyle(model.isReadyToControl ? TapPalette.success : Color.secondary)
+          .foregroundStyle(model.hasMirroringAndSavedAlignment ? TapPalette.success : Color.secondary)
         Spacer()
         Text(!model.hasClickPermission
           ? "Arrange targets now; click access is needed to test or play"
@@ -264,8 +274,8 @@ struct MainView: View {
           .font(.system(size: 11))
           .foregroundStyle(.secondary)
       }
-      if !model.isReadyToControl && model.isMirroringApplicationRunning {
-        Button("Refresh Connection", systemImage: "arrow.clockwise") {
+      if !model.hasMirroringAndSavedAlignment && model.isMirroringApplicationRunning {
+        Button("Refresh Alignment Status", systemImage: "arrow.clockwise") {
           model.refreshConnection()
         }
         .buttonStyle(.plain)
@@ -281,7 +291,7 @@ struct MainView: View {
       }
       .buttonStyle(.borderedProminent)
       .tint(TapPalette.accent)
-      .disabled(!model.isReadyToControl || model.targets.isEmpty || !model.hasEnabledActions)
+      .disabled(!model.hasMirroringAndSavedAlignment || model.targets.isEmpty || !model.hasEnabledActions)
       Text(model.statusMessage)
         .font(.system(size: 11))
         .foregroundStyle(.secondary)
@@ -323,7 +333,7 @@ struct MainView: View {
         Button("Open Floating Dock", systemImage: "rectangle.inset.filled.and.cursorarrow") {
           model.showOverlay()
         }
-        .disabled(!model.isReadyToControl)
+        .disabled(!model.hasMirroringAndSavedAlignment)
         Spacer(minLength: 4)
       }
       HStack(spacing: 8) {
@@ -344,14 +354,14 @@ struct MainView: View {
   }
 
   private var startTitle: String {
-    if !model.isReadyToControl { return model.isMirroringApplicationRunning ? "Align the Mirrored Screen First" : "Connect iPhone Mirroring First" }
+    if !model.hasMirroringAndSavedAlignment { return model.isMirroringApplicationRunning ? "Align the Mirrored Screen First" : "Open iPhone Mirroring First" }
     if model.targets.isEmpty { return "Add a Target First" }
     if !model.hasEnabledActions { return "Enable an Action Group First" }
     return model.hasClickPermission ? "Start Floating Controller" : "Open Target Editor"
   }
 
   private var startSymbol: String {
-    !model.isReadyToControl ? "iphone.gen3" : "rectangle.inset.filled.and.cursorarrow"
+    !model.hasMirroringAndSavedAlignment ? "iphone.gen3" : "rectangle.inset.filled.and.cursorarrow"
   }
 
   private var actionGroups: [SequenceActionGroup] {
@@ -370,11 +380,17 @@ private struct ActionSequenceRow: View {
   let isSelected: Bool
   let groupEnabled: Bool
   let interactionDisabled: Bool
+  let canMoveUp: Bool
+  let canMoveDown: Bool
   let testDisabled: Bool
   let onToggleSelection: () -> Void
   let onDelayChange: (Int) -> Void
   let onDurationChange: (Int) -> Void
   let onTest: () -> Void
+  let onMoveUp: () -> Void
+  let onMoveDown: () -> Void
+  let onNudgeStart: (Int, Int) -> Void
+  let onNudgeDestination: (Int, Int) -> Void
   let onRemove: () -> Void
 
   var body: some View {
@@ -421,6 +437,34 @@ private struct ActionSequenceRow: View {
         )
       }
       Spacer(minLength: 2)
+      Menu {
+        Section("Reorder") {
+          Button("Move Up in Group", systemImage: "arrow.up", action: onMoveUp)
+            .disabled(!canMoveUp)
+          Button("Move Down in Group", systemImage: "arrow.down", action: onMoveDown)
+            .disabled(!canMoveDown)
+        }
+        Section("Start Point · 1% steps") {
+          Button("Move Start Up", systemImage: "arrow.up") { onNudgeStart(0, -1) }
+          Button("Move Start Down", systemImage: "arrow.down") { onNudgeStart(0, 1) }
+          Button("Move Start Left", systemImage: "arrow.left") { onNudgeStart(-1, 0) }
+          Button("Move Start Right", systemImage: "arrow.right") { onNudgeStart(1, 0) }
+        }
+        if target.action == .swipe {
+          Section("Swipe Destination · 1% steps") {
+            Button("Move Destination Up", systemImage: "arrow.up") { onNudgeDestination(0, -1) }
+            Button("Move Destination Down", systemImage: "arrow.down") { onNudgeDestination(0, 1) }
+            Button("Move Destination Left", systemImage: "arrow.left") { onNudgeDestination(-1, 0) }
+            Button("Move Destination Right", systemImage: "arrow.right") { onNudgeDestination(1, 0) }
+          }
+        }
+      } label: {
+        Image(systemName: "ellipsis")
+      }
+      .buttonStyle(.plain)
+      .accessibilityLabel("More options for action \(ordinal)")
+      .help("Reorder this action or adjust its position by 1% of the screen")
+      .disabled(interactionDisabled)
       Button(action: onTest) {
         Image(systemName: "smallcircle.filled.circle")
       }

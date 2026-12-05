@@ -8,7 +8,7 @@ struct ControllerDockView: View {
     VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: 8) {
         Circle()
-          .fill(model.isPlaying ? TapPalette.success : (!model.isReadyToControl || !model.hasEnabledActions ? TapPalette.warning : TapPalette.accent))
+          .fill(model.isPlaying ? TapPalette.success : (!model.hasMirroringAndSavedAlignment || !model.hasEnabledActions ? TapPalette.warning : TapPalette.accent))
           .frame(width: 8, height: 8)
         Text(headerStatus)
           .font(.system(size: 10, weight: .semibold, design: .rounded))
@@ -131,7 +131,7 @@ struct ControllerDockView: View {
           }
           .buttonStyle(.plain)
           .help(target.action == .swipe ? "Send one test swipe from A to B" : "Send one test tap to this target")
-          .disabled(model.isPlaying || model.isTestingAction || !model.isReadyToControl || !model.hasClickPermission)
+          .disabled(model.isPlaying || model.isTestingAction || !model.hasMirroringAndSavedAlignment || !model.hasClickPermission)
         }
         .padding(.top, 2)
 

@@ -147,6 +147,36 @@ final class SequenceTests: XCTestCase {
     XCTAssertEqual(resized.map(\.action), [.tap, .swipe, .swipe])
   }
 
+  func testActionsCanBeReorderedWithinTheirGroupWithoutChangingOtherGroups() {
+    let first = TapTarget(x: 0.2, y: 0.2, groupNumber: 1)
+    let second = TapTarget(x: 0.4, y: 0.4, groupNumber: 1)
+    let third = TapTarget(x: 0.6, y: 0.6, groupNumber: 2)
+    let targets = [first, second, third]
+
+    let movedUp = SequenceActionOrdering.moving(second.id, by: -1, in: targets)
+    XCTAssertEqual(movedUp.map(\.id), [second.id, first.id, third.id])
+    XCTAssertEqual(SequenceGroupRules.groups(in: movedUp).map { $0.targets.map(\.id) }, [[second.id, first.id], [third.id]])
+    var cursor = TapSequenceCursor()
+    XCTAssertEqual(cursor.next(in: movedUp)?.targetID, second.id)
+
+    let movedDown = SequenceActionOrdering.moving(first.id, by: 1, in: targets)
+    XCTAssertEqual(movedDown.map(\.id), [second.id, first.id, third.id])
+    XCTAssertEqual(SequenceActionOrdering.moving(first.id, by: -1, in: targets), targets)
+    XCTAssertEqual(SequenceActionOrdering.moving(third.id, by: 1, in: targets), targets)
+    XCTAssertEqual(SequenceActionOrdering.moving(UUID(), by: 1, in: targets), targets)
+  }
+
+  func testPositionNudgesMoveOnePercentAndClampAtFrameEdges() {
+    XCTAssertEqual(
+      TargetPositionRules.nudged(CGPoint(x: 0.5, y: 0.5), horizontalSteps: 1, verticalSteps: -1),
+      CGPoint(x: 0.51, y: 0.49)
+    )
+    XCTAssertEqual(
+      TargetPositionRules.nudged(CGPoint(x: 0.995, y: 0.005), horizontalSteps: 1, verticalSteps: -1),
+      CGPoint(x: 1, y: 0)
+    )
+  }
+
   func testSelectedActionsCanBeMovedIntoAndOutOfAGroup() throws {
     let first = TapTarget(x: 0.2, y: 0.2)
     let second = TapTarget(x: 0.4, y: 0.4)

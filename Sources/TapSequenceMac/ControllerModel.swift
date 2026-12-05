@@ -87,7 +87,7 @@ final class ControllerModel: ObservableObject {
     return ScreenCoordinates.cocoaRect(from: manualScreenFrame)
   }
 
-  var isReadyToControl: Bool {
+  var hasMirroringAndSavedAlignment: Bool {
     MirroringApp.isRunning && controlFrameInQuartz != nil
   }
 
@@ -200,8 +200,8 @@ final class ControllerModel: ObservableObject {
 
   func refreshConnection() {
     refreshConnectionState()
-    statusMessage = isReadyToControl
-      ? "iPhone Mirroring is ready. Your targets are saved locally."
+    statusMessage = hasMirroringAndSavedAlignment
+      ? "iPhone Mirroring is open and the frame is saved. Confirm your iPhone is connected in Mirroring before playback."
       : needsManualCalibration
         ? "Align the frame to the visible phone screen, then choose Use Frame."
         : "Open iPhone Mirroring and connect your iPhone."
@@ -470,6 +470,43 @@ final class ControllerModel: ObservableObject {
     refreshOverlay()
   }
 
+  func nudgeTarget(_ id: UUID, horizontalSteps: Int, verticalSteps: Int) {
+    guard !isPlaying, !isTestingAction, let index = targets.firstIndex(where: { $0.id == id }) else { return }
+    let point = TargetPositionRules.nudged(
+      CGPoint(x: targets[index].x, y: targets[index].y),
+      horizontalSteps: horizontalSteps,
+      verticalSteps: verticalSteps
+    )
+    targets[index].x = point.x
+    targets[index].y = point.y
+    persistTargets()
+    refreshOverlay()
+  }
+
+  func nudgeSwipeDestination(_ id: UUID, horizontalSteps: Int, verticalSteps: Int) {
+    guard !isPlaying, !isTestingAction,
+          let index = targets.firstIndex(where: { $0.id == id && $0.action == .swipe }) else { return }
+    let point = TargetPositionRules.nudged(
+      CGPoint(x: targets[index].endX, y: targets[index].endY),
+      horizontalSteps: horizontalSteps,
+      verticalSteps: verticalSteps
+    )
+    targets[index].endX = point.x
+    targets[index].endY = point.y
+    persistTargets()
+    refreshOverlay()
+  }
+
+  func moveAction(_ id: UUID, by offset: Int) {
+    guard !isPlaying, !isTestingAction else { return }
+    let reordered = SequenceActionOrdering.moving(id, by: offset, in: targets)
+    guard reordered != targets else { return }
+    targets = reordered
+    persistTargets()
+    statusMessage = "Action order updated. The new order is saved."
+    refreshOverlay()
+  }
+
   func adjustSelectedInterval(by delta: Int) {
     guard !isPlaying, let selectedTargetID,
           let index = targets.firstIndex(where: { $0.id == selectedTargetID }) else { return }
@@ -531,9 +568,9 @@ final class ControllerModel: ObservableObject {
         return
       }
     }
-    guard isReadyToControl, controlFrameInQuartz != nil else {
+    guard hasMirroringAndSavedAlignment, controlFrameInQuartz != nil else {
       statusMessage = MirroringApp.isRunning
-        ? "Align and save the mirrored phone frame before starting. Your targets are saved."
+        ? "Align and save the screen frame, then confirm your iPhone is connected in Mirroring. Your targets are saved."
         : "Open iPhone Mirroring and connect your phone before starting. Your targets are saved."
       return
     }

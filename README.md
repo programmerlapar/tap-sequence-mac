@@ -1,6 +1,32 @@
-# Tap Sequence for Mac
+# Tap Sequence
 
-A native macOS controller for sending configured tap and swipe actions into a manually aligned area of the visible iPhone Mirroring screen.
+**Build and run timed tap and swipe sequences on an iPhone from a floating Mac controller.**
+
+Tap Sequence is a Mac autoclicker for Apple's iPhone Mirroring. Create timed tap and swipe sequences for mirrored games and apps, then control playback from a floating Mac dock.
+
+*The floating-controller screenshot uses sample actions. Screenshots do not verify an iPhone connection or calibration alignment.*
+
+<p align="center">
+  <img src="docs/screenshots/main-window.png" alt="Tap Sequence first-run main window with setup cards and an empty action sequence" width="800">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/floating-controller.png" alt="Floating controller with Phone, Play, Exit, target delay, and marker controls" width="320">
+</p>
+
+## Highlights
+
+- Arrange draggable tap targets and swipe start/end points over a manually aligned iPhone display.
+- Set per-action delays, swipe duration, action order, groups, and repeat counts.
+- Edit targets in the main window or floating controller; stop playback immediately without losing the saved sequence.
+- Keep target positions and timing locally on the Mac. Tap Sequence does not capture or upload mirrored-screen content and does not request Screen Recording permission.
+
+## Requirements
+
+- macOS 15 or later on an Apple-silicon or T2 Mac.
+- An iPhone supported by Apple's iPhone Mirroring, connected and visible in the Mirroring app. Apple's feature has additional device, account, network, and regional requirements.
+- Xcode / Swift 6 to build from source.
+- An installed **Apple Development** or **Developer ID Application** signing identity to build and launch the app with the provided script.
 
 ## Build and run
 
@@ -9,14 +35,35 @@ swift test
 ./scripts/build-app.sh
 ```
 
-The app bundle is signed with a stable Apple Development or Developer ID Application identity so macOS Accessibility permission remains associated with the app across rebuilds. Set `TAP_SEQUENCE_SIGNING_IDENTITY` to select a specific installed signing identity when multiple are available. When upgrading from the earlier ad-hoc-signed build, remove its stale Accessibility entry and enable this signed app once.
+The script builds, signs, and opens `build/Tap Sequence.app`. It automatically uses the first installed Apple Development or Developer ID Application identity. To choose one explicitly:
 
-The app requires macOS 15+, an Apple-silicon or T2 Mac, and an iPhone connected through Apple's iPhone Mirroring app. Keep the iPhone Mirroring window visible while the controller runs.
+```sh
+TAP_SEQUENCE_SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)" ./scripts/build-app.sh
+```
 
-Playback delivery defaults to **Foreground**, which activates iPhone Mirroring and moves the visible cursor. **Background · Experimental** routes events to Mirroring's process without activating it; Mirroring may ignore background events, and cursor behavior must be verified on-device. Switch back to Foreground if the test tap does not arrive.
+If you do not have a suitable signing identity, `swift test` and `swift build` still work, but the app-bundle script exits with a message explaining the missing identity.
 
-To send mouse events, choose **Allow Access** and enable Tap Sequence under **System Settings → Privacy & Security → Accessibility**. You can align the screen and arrange actions before granting this permission; testing and playback require it. The app does not request Screen & System Audio Recording and cannot detect Mirroring's window bounds. Align the calibration frame carefully over the mirrored phone; keep other Mac windows clear of action points and recalibrate if Mirroring moves or resizes.
+## First run
 
-Align the calibration outline with the mirrored iPhone display, then choose **Use Frame**. Existing actions start in **Group 1** with one pass. Add tap or swipe actions. Drag each numbered start marker over the phone screen; swipe actions also show a draggable B destination and a line from A to B. Each action’s **More options** menu can move it up or down within its group and nudge its start point—and swipe destination—by 1% of the frame in each direction. These native menu controls are keyboard-accessible; dragging remains available. Use **Select** to choose multiple actions; timing edits apply to the selected actions, while **New Group** moves them together into the next group. Selection controls stay pinned to the bottom of the main window and also appear in the floating dock, so you can manage selections without scrolling to the list header or opening the controller. Each group can be enabled or disabled and has its own repeat count; playback completes that many passes before advancing to the next enabled group. The full grouped sequence continues looping until stopped. Edit the delay directly in each action-list row; swipe rows also have an editable 50–5,000 ms duration. Tap marker size (32–96 pt) remains adjustable in the dock. Press **Play** to run the sequence. Play requests click permission if needed and shows recovery instructions in the dock; action positions and timing stay saved. The setup status confirms only that iPhone Mirroring is open and the frame is saved; it cannot verify that an iPhone is connected. Confirm the phone is connected in Mirroring before testing or playback. **Phone** makes the marker overlay click-through so you can use iPhone Mirroring directly; **Edit** restores marker dragging. Move the dock if it covers a phone area you need to reach. **Stop** cancels playback immediately and releases an in-progress swipe. **Exit** hides the overlay and stops playback without deleting actions. Action positions and timing are saved locally on the Mac. Keep Mirroring stationary during a run; foreground delivery also requires it to remain in front.
+1. Open **iPhone Mirroring** and connect your iPhone.
+2. Launch Tap Sequence and align its calibration frame over the visible iPhone display, then confirm the frame. Re-align if the Mirroring window moves or resizes.
+3. Add tap or swipe actions and drag their markers onto the intended phone locations. A swipe has a start point **A** and destination **B**.
+4. Choose **Play**. On first playback, macOS asks you to allow Tap Sequence under **System Settings → Privacy & Security → Accessibility**. Grant permission to send clicks; target editing does not need it.
+5. Keep iPhone Mirroring visible and use **Stop** whenever you want to halt playback.
 
-An earlier Expo / React Native practice prototype is maintained separately; it is not part of or a dependency of this native macOS app. Native iOS apps cannot display a controller over other apps or inject cross-app taps; on iOS, Apple's AssistiveTouch can replay a user-recorded gesture manually, but this Mac app does not automate or configure AssistiveTouch.
+## How playback works
+
+Tap Sequence posts mouse events into the user-aligned area of the iPhone Mirroring window. **Foreground** delivery is the reliable mode: Mirroring must remain frontmost, and the Mac cursor moves as actions run. **Background · Experimental** targets Mirroring's process without activating it; Mirroring may ignore those events, so test it with a safe action and switch back to Foreground if it does not work.
+
+The calibration frame is positioned by the user. Tap Sequence does not inspect screen pixels or detect the phone display's bounds. Keep other Mac windows clear of action points and verify alignment before playback. The app can detect that Mirroring is open and a frame is saved, but cannot confirm that an iPhone is connected; check the connection in Mirroring yourself. Foreground delivery has been tested on the maintainer's Mac/iPhone gaming setup; behavior may vary by device, region, and mirrored app, so test a harmless action before relying on a sequence.
+
+## More details
+
+- Native sequence logic and tests: [`Sources/TapSequenceCore`](Sources/TapSequenceCore) and [`Tests`](Tests)
+- App signing and bundle setup: [`scripts/build-app.sh`](scripts/build-app.sh)
+
+This project controls iPhone Mirroring from macOS. A regular iOS app cannot draw controls over other apps or inject system-wide taps; iOS AssistiveTouch can replay a gesture recorded manually, but Tap Sequence does not configure or trigger it.
+
+## License
+
+Tap Sequence is licensed under the [MIT License](LICENSE). You may use, modify, and redistribute the project, including commercially, provided you retain the copyright and license notice. The license provides the software as-is, without warranty.

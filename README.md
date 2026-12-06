@@ -1,13 +1,15 @@
 # Tap Sequence
 
+[![macOS CI](https://github.com/programmerlapar/tap-sequence-mac/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/programmerlapar/tap-sequence-mac/actions/workflows/ci.yml)
+
 **Build and run timed tap and swipe sequences on an iPhone from a floating Mac controller.**
 
 Tap Sequence is a Mac autoclicker for Apple's iPhone Mirroring. Create timed tap and swipe sequences for mirrored games and apps, then control playback from a floating Mac dock.
 
-*The floating-controller screenshot uses sample actions. Screenshots do not verify an iPhone connection or calibration alignment.*
+*Screenshots use sample actions. They do not verify an iPhone connection or calibration alignment.*
 
 <p align="center">
-  <img src="docs/screenshots/main-window.png" alt="Tap Sequence first-run main window with setup cards and an empty action sequence" width="800">
+  <img src="docs/screenshots/main-window.png" alt="Tap Sequence main window with a sample sequence of tap and swipe actions" width="800">
 </p>
 
 <p align="center">
@@ -63,6 +65,17 @@ The calibration frame is positioned by the user. Tap Sequence does not inspect s
 - App signing and bundle setup: [`scripts/build-app.sh`](scripts/build-app.sh)
 
 This project controls iPhone Mirroring from macOS. A regular iOS app cannot draw controls over other apps or inject system-wide taps; iOS AssistiveTouch can replay a gesture recorded manually, but Tap Sequence does not configure or trigger it.
+
+## Contributing
+
+Bug reports and focused pull requests are welcome. Before opening a pull request, run:
+
+```sh
+swift test
+swift build -c release
+```
+
+Please describe the macOS and iPhone Mirroring setup used to reproduce an issue, and avoid attaching private mirrored-screen content.
 
 ## License
 

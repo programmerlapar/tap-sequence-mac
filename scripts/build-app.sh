@@ -20,7 +20,9 @@ for line in sys.stdin:
 fi
 
 if [ -z "$SIGNING_IDENTITY" ]; then
-  printf '%s\n' "No stable Apple Development or Developer ID Application certificate was found." "Set TAP_SEQUENCE_SIGNING_IDENTITY to a valid codesigning identity." >&2
+  printf '%s\n' \
+    "No stable Apple Development or Developer ID Application certificate was found." \
+    "Create one in Xcode → Settings → Accounts → Manage Certificates, or set TAP_SEQUENCE_SIGNING_IDENTITY to an installed identity." >&2
   exit 1
 fi
 

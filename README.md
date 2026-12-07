@@ -32,6 +32,8 @@ Tap Sequence is a Mac autoclicker for Apple's iPhone Mirroring. Create timed tap
 
 ## Build and run
 
+There is not a prebuilt app download yet. Build the app locally with Xcode and a stable Apple Development or Developer ID Application signing identity. A stable signature lets macOS keep the app's Accessibility permission associated across rebuilds.
+
 ```sh
 swift test
 ./scripts/build-app.sh
@@ -44,6 +46,14 @@ TAP_SEQUENCE_SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)" ./s
 ```
 
 If you do not have a suitable signing identity, `swift test` and `swift build` still work, but the app-bundle script exits with a message explaining the missing identity.
+
+To create an Apple Development identity in Xcode, open **Xcode → Settings → Accounts**, sign in with your Apple Account, select your team, choose **Manage Certificates**, then add an **Apple Development** certificate. Confirm that macOS can find it with:
+
+```sh
+security find-identity -v -p codesigning
+```
+
+Local Apple Development signing is for building and testing on your Mac. A downloadable app release needs Developer ID signing and notarization; this repository does not currently publish one.
 
 ## First run
 
